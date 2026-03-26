@@ -238,6 +238,24 @@
       }
     };
 
+    // Persistence Layer
+    function saveState() {
+      localStorage.setItem('veltrix_devices', JSON.stringify(Array.from(devices.entries())));
+      localStorage.setItem('veltrix_logs', JSON.stringify(Array.from(deviceLogs.entries())));
+    }
+
+    function loadState() {
+      try {
+        const d = localStorage.getItem('veltrix_devices');
+        const l = localStorage.getItem('veltrix_logs');
+        if (d) JSON.parse(d).forEach(([k, v]) => devices.set(k, v));
+        if (l) JSON.parse(l).forEach(([k, v]) => deviceLogs.set(k, v));
+        renderSidebar();
+      } catch(e) {}
+    }
+
+    loadState();
+
     function handleIncomingData(data) {
       const id = data.mac;
       const isNew = !devices.has(id);
@@ -249,12 +267,18 @@
       if (data.message) {
         deviceLogs.get(id).push(data.message);
       } else if (isNew) {
-        deviceLogs.get(id).push({ user: 'SYSTEM', text: `🛸 [${data.hostname}] Uplink Established.`, time: new Date().toLocaleTimeString() });
+        deviceLogs.get(id).push({ 
+          user: 'SYSTEM', 
+          text: `🛸 [${data.hostname}] Uplink Established.`, 
+          time: new Date().toISOString() 
+        });
       }
 
+      saveState();
       renderSidebar();
       if (selectedDeviceId === id) renderChat();
     }
+
 
     function renderSidebar() {
       deviceListEl.innerHTML = '';
@@ -295,13 +319,19 @@
       const logs = deviceLogs.get(selectedDeviceId);
       if (!logs) return;
 
+      // Sort by time (ISO string)
+      logs.sort((a, b) => new Date(a.time) - new Date(b.time));
+
       logs.forEach(msg => {
         const entry = document.createElement('div');
         entry.className = 'message';
+        // Format ISO time to human readable
+        const displayTime = new Date(msg.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        
         entry.innerHTML = `
           <div class="avatar" style="background:${stringToColor(msg.user)}">${msg.user[0]}</div>
           <div class="msg-content">
-            <div class="msg-user">${msg.user} <span class="msg-time">${msg.time}</span></div>
+            <div class="msg-user">${msg.user} <span class="msg-time">${displayTime}</span></div>
             <div class="msg-text">${msg.text}</div>
           </div>
         `;

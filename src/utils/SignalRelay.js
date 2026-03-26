@@ -39,7 +39,8 @@ class SignalRelay {
     const payload = JSON.stringify({
       ...this.identity,
       status: 'ONLINE',
-      message: { text, user, time: new Date().toLocaleTimeString() }
+      message: { text, user, time: new Date().toISOString() }
+
     });
 
     const deviceTopic = `${this.topic}/${this.identity.mac}`;
