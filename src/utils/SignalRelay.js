@@ -42,7 +42,9 @@ class SignalRelay {
       message: { text, user, time: new Date().toLocaleTimeString() }
     });
 
-    this.client.publish(this.topic, payload);
+    const deviceTopic = `${this.topic}/${this.identity.mac}`;
+    this.client.publish(deviceTopic, payload);
+
   }
 
   startBeacon() {
@@ -55,7 +57,11 @@ class SignalRelay {
         status: 'ONLINE'
       });
 
-      this.client.publish(this.topic, payload);
+      // Use a unique sub-topic per device + retain: true so the dashboard
+      // sees every laptop instantly even after a reload.
+      const deviceTopic = `${this.topic}/${this.identity.mac}`;
+      this.client.publish(deviceTopic, payload, { retain: true });
+
       logger.info(`🛰️ Heartbeat sent to Command Center.`);
     };
 

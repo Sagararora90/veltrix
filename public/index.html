@@ -210,8 +210,10 @@
     client.on('connect', () => {
       console.log('📡 Connected');
       signalDot.classList.add('online');
-      client.subscribe(TOPIC);
+      // Subscribe to wildcard so we get ALL device heartbeats instantly
+      client.subscribe(TOPIC + '/#');
     });
+
     client.on('error', () => { signalDot.classList.remove('online'); });
     client.on('offline', () => { signalDot.classList.remove('online'); });
 
