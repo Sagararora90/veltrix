@@ -1,0 +1,147 @@
+:root {
+  --bg-space: #020617;
+  --glass: rgba(15, 23, 42, 0.7);
+  --border-neon: rgba(45, 212, 191, 0.3);
+  --neon-teal: #2dd4bf;
+  --neon-pink: #f472b6;
+  --neon-blue: #3b82f6;
+  --text-primary: #f8fafc;
+  --text-dim: #94a3b8;
+  --font-main: 'Inter', sans-serif;
+  --font-code: 'Fira Code', monospace;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: var(--font-main);
+  background-color: var(--bg-space);
+  color: var(--text-primary);
+  height: 100vh;
+  overflow: hidden;
+  position: relative;
+}
+
+/* Cosmic Background */
+body::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; width: 100%; height: 100%;
+  background: 
+    radial-gradient(circle at 20% 30%, rgba(45, 212, 191, 0.15) 0%, transparent 40%),
+    radial-gradient(circle at 80% 70%, rgba(244, 114, 182, 0.15) 0%, transparent 40%),
+    radial-gradient(circle at 50% 50%, rgba(59, 130, 246, 0.1) 0%, transparent 60%);
+  z-index: -2;
+}
+
+/* Holographic Scanlines */
+body::after {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; width: 100%; height: 100%;
+  background: repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0px, transparent 1px, transparent 2px);
+  pointer-events: none;
+  z-index: 10;
+  opacity: 0.5;
+}
+
+.dashboard-layout {
+  display: grid;
+  grid-template-columns: 320px 1fr 300px;
+  height: 100vh;
+  gap: 1.5rem;
+  padding: 1.5rem;
+}
+
+/* Glass Utility */
+.glass-card {
+  background: var(--glass);
+  backdrop-filter: blur(20px);
+  border: 1px solid var(--border-neon);
+  border-radius: 20px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.8), inset 0 0 20px rgba(45, 212, 191, 0.05);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Left Sidebar: Branding & Logic */
+.sidebar-left { padding: 1.5rem; }
+.brand-hero h1 {
+  font-size: 2.2rem;
+  font-weight: 800;
+  letter-spacing: -1px;
+  background: linear-gradient(135deg, var(--neon-teal), var(--neon-blue));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 0.5rem;
+}
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 1rem;
+  background: rgba(45, 212, 191, 0.1);
+  border: 1px solid var(--neon-teal);
+  border-radius: 100px;
+  font-size: 0.85rem;
+  color: var(--neon-teal);
+  box-shadow: 0 0 15px rgba(45, 212, 191, 0.2);
+}
+
+/* Center: Terminal */
+.terminal-main { height: 100%; }
+.terminal-header {
+  padding: 1rem;
+  background: rgba(0,0,0,0.5);
+  border-bottom: 1px solid var(--border-neon);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.dot-btn { width: 10px; height: 10px; border-radius: 50%; }
+.dot-btn.r { background: #ff5f56; }
+.dot-btn.y { background: #ffbd2e; }
+.dot-btn.g { background: #27c93f; }
+
+.log-feed {
+  flex: 1;
+  padding: 1.5rem;
+  overflow-y: auto;
+  font-family: var(--font-code);
+  font-size: 0.9rem;
+  line-height: 1.7;
+}
+
+/* Right Sidebar: Health & Metrics */
+.sidebar-right { padding: 1.5rem; gap: 1.5rem; display: flex; flex-direction: column; }
+.stat-card {
+  padding: 1.2rem;
+  background: rgba(255,255,255,0.03);
+  border-radius: 15px;
+  border: 1px solid rgba(255,255,255,0.05);
+}
+.stat-label { font-size: 0.75rem; color: var(--text-dim); text-transform: uppercase; margin-bottom: 0.5rem; }
+.stat-value { font-size: 1.5rem; font-weight: 700; color: var(--neon-teal); }
+.progress-bar {
+  height: 6px;
+  background: rgba(255,255,255,0.1);
+  border-radius: 10px;
+  margin-top: 0.8rem;
+  overflow: hidden;
+}
+.progress-fill { height: 100%; background: var(--neon-teal); transition: width 0.5s ease; width: 0%; }
+
+/* Log Entries */
+.log-row { margin-bottom: 0.8rem; display: flex; gap: 1rem; }
+.log-ts { color: var(--text-dim); font-size: 0.8rem; min-width: 80px; }
+.log-lvl-info { color: #fff; }
+.log-lvl-success { color: var(--neon-teal); }
+.log-lvl-error { color: #f87171; text-shadow: 0 0 10px rgba(248, 113, 113, 0.3); }
+.log-lvl-brain { color: var(--neon-pink); }
+.log-lvl-action { color: var(--neon-blue); }
+
+@keyframes flick {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}

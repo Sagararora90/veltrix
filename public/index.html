@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>TeamViewer Web Client</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    body {
+      background: #e1e3e4;
+      color: #333333;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── TeamViewer Top Menu Bar ── */
+    #tv-topbar {
+      width: 100%;
+      height: 48px;
+      background: #ffffff;
+      border-bottom: 1px solid #c9c9c9;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 15px;
+      z-index: 1000;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      flex-shrink: 0;
+    }
+
+    .tv-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .tv-logo {
+      font-weight: 700;
+      color: #004d99;
+      font-size: 16px;
+      letter-spacing: -0.5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .indicator {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: #dc3545;
+      box-shadow: 0 0 5px rgba(220,53,69,0.5);
+    }
+    .indicator.connected {
+      background: #28a745;
+      box-shadow: 0 0 5px rgba(40,167,69,0.5);
+    }
+
+    .tv-menus {
+      display: flex;
+      gap: 20px;
+      height: 100%;
+    }
+    .tv-menu-item {
+      display: flex;
+      align-items: center;
+      color: #555;
+      font-size: 13px;
+      height: 100%;
+      padding: 0 10px;
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      transition: all 0.2s;
+    }
+    .tv-menu-item:hover {
+      background: #f1f5f9;
+      color: #004d99;
+      border-bottom: 3px solid #004d99;
+    }
+
+    .tv-controls {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .tv-stats {
+      font-size: 11px;
+      color: #777;
+      text-align: right;
+    }
+
+    button.tv-btn, select.tv-select {
+      background: #f8f9fa;
+      border: 1px solid #ced4da;
+      color: #495057;
+      padding: 6px 12px;
+      border-radius: 4px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    button.tv-btn:hover, select.tv-select:hover {
+      background: #e2e6ea;
+      border-color: #dae0e5;
+    }
+
+    /* ── Main Screen Container ── */
+    #screen-container {
+      flex: 1;
+      width: 100%;
+      background: #444444; /* TeamViewer's classic dark remote background */
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+    }
+
+    #remoteScreen {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      cursor: default;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-drag: none;
+      outline: none;
+    }
+
+    #loading-overlay {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      color: #fff;
+      font-size: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 15px;
+      pointer-events: none;
+      background: rgba(0,0,0,0.6);
+      padding: 20px 40px;
+      border-radius: 8px;
+    }
+
+    .spinner {
+      width: 30px; height: 30px;
+      border: 3px solid rgba(255,255,255,0.2);
+      border-top-color: #004d99;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── TeamViewer Action Ripples ── */
+    .ripple {
+      position: absolute;
+      width: 40px; height: 40px;
+      border: 2px solid #0059b3;
+      border-radius: 50%;
+      transform: translate(-50%, -50%) scale(0.3);
+      pointer-events: none;
+      animation: rippleAnim 0.3s ease-out forwards;
+    }
+    @keyframes rippleAnim {
+      to { transform: translate(-50%, -50%) scale(2); opacity: 0; }
+    }
+
+    /* ── Mobile Floating Keyboard Button ── */
+    #floating-kb {
+      position: fixed;
+      bottom: 20px; right: 20px;
+      width: 55px; height: 55px;
+      background: #ffffff;
+      border: 1px solid #ddd;
+      border-radius: 50%;
+      display: flex; justify-content: center; align-items: center;
+      font-size: 24px;
+      cursor: pointer;
+      z-index: 9999;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+      transition: all 0.2s;
+    }
+    #floating-kb:active { transform: scale(0.9); background: #f0f0f0; }
+
+    #mobile-input { position: absolute; opacity: 0; pointer-events: none; top: -1000px; }
+
+    /* Mobile Responsive Topbar */
+    /* ── Password Lock Gate ── */
+    #auth-gate {
+      position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+      background: #f1f5f9; z-index: 99999;
+      display: flex; justify-content: center; align-items: center;
+    }
+    .auth-box {
+      background: #fff; padding: 40px; border-radius: 8px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+      width: 350px; text-align: center;
+    }
+    #auth-pw {
+      width: 100%; padding: 16px; border: 3px solid #004d99;
+      background: #f8fbff;
+      border-radius: 6px; font-size: 18px; outline: none;
+      text-align: center; transition: all 0.2s; font-weight: bold; color: #000;
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+    }
+    #auth-pw::placeholder { color: #888; font-weight: normal; font-size: 15px; }
+    #auth-pw:focus { border-color: #00ffaa; background: #fff; box-shadow: 0 0 12px rgba(0,255,170,0.4); }
+    #auth-error {
+      color: #dc3545; font-size: 13px; margin-top: 15px; display: none; font-weight: 600;
+    }
+
+    /* Mobile Responsive Topbar */
+
+    @media (max-width: 768px) {
+      .tv-menus { display: none; }
+      .tv-brand { font-size: 14px; }
+      .tv-stats { display: none; }
+      #tv-topbar { padding: 0 10px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Authentication Gate -->
+  <div id="auth-gate">
+    <div class="auth-box">
+      <div class="tv-logo" style="justify-content:center;font-size:20px;margin-bottom:10px;color:#333;">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#004d99" stroke-width="2"><path d="M4 4h16v16H4z"/><path d="M9 9h6v6H9z"/></svg>
+        Veltrix Security
+      </div>
+      <p style="color:#888;font-size:12px;margin-bottom:25px;">Zero-Trust Direct Connection</p>
+      <input type="password" id="auth-pw" placeholder="Enter Control Password" onkeydown="if(event.key === 'Enter') attemptAuth()" />
+      <button class="tv-btn" onclick="attemptAuth()" style="width:100%;height:45px;background:#004d99;color:#fff;font-size:14px;font-weight:600;margin-top:20px;border:none;">Decrypt & Connect</button>
+      <p id="auth-error"></p>
+    </div>
+  </div>
+
+  <!-- TV Topbar -->
+  <div id="tv-topbar">
+    <div class="tv-brand">
+      <div class="indicator" id="statusDot"></div>
+      <div class="tv-logo">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#004d99" stroke-width="2"><path d="M4 4h16v16H4z"/><path d="M9 9h6v6H9z"/></svg>
+        TeamViewer Web
+      </div>
+    </div>
+    
+    <div class="tv-menus">
+      <div class="tv-menu-item">Actions</div>
+      <div class="tv-menu-item">View</div>
+      <div class="tv-menu-item">Communicate</div>
+      <div class="tv-menu-item">Files & Extras</div>
+    </div>
+
+    <div class="tv-controls">
+      <div class="tv-stats">
+        <span id="fpsDisplay">-- FPS</span> <br>
+        <span id="latencyDisplay">-- ms ping</span>
+      </div>
+      <select id="quality-selector" class="tv-select" onchange="changeQuality()">
+        <option value="hd">Optimize Quality</option>
+        <option value="sd" selected>Auto Select</option>
+        <option value="low">Optimize Speed</option>
+      </select>
+      <button class="tv-btn" onclick="goFullscreen()">[ ]</button>
+    </div>
+  </div>
+
+  <div id="screen-container">
+    <img id="remoteScreen" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" tabindex="0" />
+    <div id="loading-overlay">
+      <div class="spinner"></div>
+      <span>Initializing Display Parameters...</span>
+    </div>
+  </div>
+
+  <!-- Mobile Keyboard Integrations -->
+  <div id="floating-kb" onclick="popMobileKeyboard()">⌨️</div>
+  <input type="text" id="mobile-input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    const screenEl = document.getElementById('remoteScreen');
+    const overlay = document.getElementById('loading-overlay');
+    const statusDot = document.getElementById('statusDot');
+    const fpsDisplay = document.getElementById('fpsDisplay');
+    const latencyDisplay = document.getElementById('latencyDisplay');
+    const mobileInput = document.getElementById('mobile-input');
+
+    let connected = false;
+    let authPassed = false;
+    let quality = 'hd';
+    let lastFrameTime = 0;
+
+    // ── Authentication Engine ──
+    function attemptAuth() {
+      const pw = document.getElementById('auth-pw').value;
+      if (!pw) return;
+      socket.emit('auth', { password: pw });
+    }
+
+    socket.on('auth_success', () => {
+      authPassed = true;
+      document.getElementById('auth-gate').style.display = 'none';
+      socket.emit('remote:start', { quality });
+      statusDot.classList.add('connected');
+    });
+
+    socket.on('auth_fail', (msg) => {
+      const errEl = document.getElementById('auth-error');
+      errEl.textContent = msg;
+      errEl.style.display = 'block';
+      setTimeout(() => errEl.style.display = 'none', 3000);
+    });
+
+    socket.on('connect', () => {
+      connected = true;
+      // Do not auto-start stream. The user MUST authenticate first.
+    });
+
+
+    socket.on('disconnect', () => {
+      connected = false;
+      statusDot.classList.remove('connected');
+      overlay.style.display = 'flex';
+      screenEl.src = "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs="; 
+    });
+
+    // ── High Performance MJPEG Engine ──
+    const urlGarbageCollector = [];
+
+    socket.on('remote:frame', (data) => {
+      if (overlay.style.display !== 'none') overlay.style.display = 'none';
+      const frameReceiveTime = Date.now();
+      
+      const blob = new Blob([data], { type: 'image/jpeg' });
+      const url = URL.createObjectURL(blob);
+      
+      // Zero-leak garbage collector
+      urlGarbageCollector.push(url);
+      while(urlGarbageCollector.length > 2) {
+        URL.revokeObjectURL(urlGarbageCollector.shift());
+      }
+      
+      screenEl.onload = () => {
+        const now = Date.now();
+        if (lastFrameTime) {
+          const fps = (1000 / (now - lastFrameTime)).toFixed(1);
+          fpsDisplay.textContent = `${fps} FPS`;
+          latencyDisplay.textContent = `${now - frameReceiveTime} ms ping`;
+        }
+        lastFrameTime = now;
+      };
+      screenEl.src = url;
+    });
+
+    // ── Coordinate Mapping ──
+    function getRelativeCoords(e) {
+      if (!imgNaturalWidth || !imgNaturalHeight) return { rx: 0.5, ry: 0.5 }; 
+
+      const rect = screenEl.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+
+      const imageRatio = imgNaturalWidth / imgNaturalHeight;
+      const containerRatio = rect.width / rect.height;
+
+      let renderWidth, renderHeight, renderX, renderY;
+
+      if (containerRatio > imageRatio) {
+        renderHeight = rect.height;
+        renderWidth = renderHeight * imageRatio;
+        renderX = rect.left + (rect.width - renderWidth) / 2;
+        renderY = rect.top;
+      } else {
+        renderWidth = rect.width;
+        renderHeight = renderWidth / imageRatio;
+        renderX = rect.left;
+        renderY = rect.top + (rect.height - renderHeight) / 2;
+      }
+
+      let rx = (clientX - renderX) / renderWidth;
+      let ry = (clientY - renderY) / renderHeight;
+
+      rx = Math.max(0, Math.min(1, rx));
+      ry = Math.max(0, Math.min(1, ry));
+
+      return { rx, ry };
+    }
+
+    let imgNaturalWidth = 1920;
+    let imgNaturalHeight = 1080;
+    screenEl.addEventListener('load', () => {
+      imgNaturalWidth = screenEl.naturalWidth;
+      imgNaturalHeight = screenEl.naturalHeight;
+    });
+
+    // ── Tracking Engine ──
+    let lastMoveTime = 0;
+    const MOVE_THROTTLE = 25; 
+
+    function pointerMove(e) {
+      if (!connected) return;
+      const now = Date.now();
+      if (now - lastMoveTime < MOVE_THROTTLE) return;
+      lastMoveTime = now;
+
+      const { rx, ry } = getRelativeCoords(e);
+      socket.emit('remote:move', { rx, ry });
+    }
+
+    screenEl.addEventListener('mousemove', pointerMove);
+
+    let touchHoverTimeout;
+    screenEl.addEventListener('touchstart', (e) => {
+      pointerMove(e);
+
+      touchHoverTimeout = setTimeout(() => {
+        const { rx, ry } = getRelativeCoords(e);
+        socket.emit('remote:click', { rx, ry, button: 'right' });
+        showRipple(e.touches[0].clientX, e.touches[0].clientY);
+        touchHoverTimeout = null;
+      }, 500);
+    }, { passive: true });
+
+    screenEl.addEventListener('touchmove', (e) => {
+      if (document.activeElement !== mobileInput) {
+         if(e.cancelable) e.preventDefault(); 
+      }
+      if (touchHoverTimeout) {
+        clearTimeout(touchHoverTimeout);
+        touchHoverTimeout = null;
+      }
+      pointerMove(e);
+    }, { passive: false });
+
+    screenEl.addEventListener('touchend', (e) => {
+      if (touchHoverTimeout) {
+        clearTimeout(touchHoverTimeout);
+        touchHoverTimeout = null;
+
+        const clientX = e.changedTouches[0].clientX;
+        const clientY = e.changedTouches[0].clientY;
+        const { rx, ry } = getRelativeCoords({ clientX, clientY });
+        socket.emit('remote:click', { rx, ry, button: 'left' });
+        showRipple(clientX, clientY);
+      }
+    });
+
+    screenEl.addEventListener('mousedown', (e) => {
+      if (!connected || e.button !== 0) return;
+      const { rx, ry } = getRelativeCoords(e);
+      socket.emit('remote:click', { rx, ry, button: 'left' });
+      showRipple(e.clientX, e.clientY);
+      
+      if (document.activeElement !== mobileInput) {
+         screenEl.focus(); 
+      }
+    });
+
+    screenEl.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      if (!connected) return;
+      const { rx, ry } = getRelativeCoords(e);
+      socket.emit('remote:click', { rx, ry, button: 'right' });
+      showRipple(e.clientX, e.clientY);
+    });
+
+    screenEl.addEventListener('wheel', (e) => {
+      if (!connected) return;
+      e.preventDefault();
+      const delta = e.deltaY > 0 ? -120 : 120;
+      socket.emit('remote:scroll', { delta });
+    }, { passive: false });
+
+    // ── Mobile Typing Injection ──
+    function popMobileKeyboard() {
+      mobileInput.focus();
+    }
+
+    mobileInput.addEventListener('input', (e) => {
+      if (!connected) return;
+      const val = e.data; 
+      if (val) {
+        socket.emit('remote:type', { text: val });
+        mobileInput.value = ''; 
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (!connected) return;
+
+      const specialKeys = {
+        Enter: '{ENTER}', Tab: '{TAB}', Escape: '{ESC}',
+        Backspace: '{BACKSPACE}', Delete: '{DELETE}',
+        ArrowUp: '{UP}', ArrowDown: '{DOWN}', ArrowLeft: '{LEFT}', ArrowRight: '{RIGHT}',
+        Shift: '+', Control: '^', Alt: '%'
+      };
+
+      if (specialKeys[e.key]) {
+        if (e.key !== 'Shift' && e.key !== 'Control' && e.key !== 'Alt') {
+          socket.emit('remote:key', { key: specialKeys[e.key] });
+        }
+      } else if (e.key.length === 1 && document.activeElement !== mobileInput) {
+        let keyStr = e.key;
+        if (e.ctrlKey) keyStr = '^' + keyStr;
+        if (e.altKey) keyStr = '%' + keyStr;
+        socket.emit('remote:key', { key: keyStr });
+      }
+    });
+
+    // ── Extras ──
+    function showRipple(cx, cy) {
+      const ripple = document.createElement('div');
+      ripple.className = 'ripple';
+      ripple.style.left = cx + 'px';
+      ripple.style.top = cy + 'px';
+      document.body.appendChild(ripple);
+      setTimeout(() => ripple.remove(), 400);
+    }
+
+    function changeQuality() {
+      quality = document.getElementById('quality-selector').value;
+      socket.emit('remote:quality', { quality });
+      overlay.style.display = 'flex';
+    }
+
+    function goFullscreen() {
+      const el = document.documentElement;
+      if (!document.fullscreenElement) {
+        if (el.requestFullscreen) el.requestFullscreen();
+        else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+      } else {
+        if (document.exitFullscreen) document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      }
+    }
+  </script>
+</body>
+</html>

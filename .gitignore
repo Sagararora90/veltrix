@@ -1,0 +1,8 @@
+node_modules/
+.env
+Veltrix.exe
+bin/
+*.log
+.DS_Store
+auth_info_baileys/
+.wwebjs*

@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Veltrix | Command Center</title>
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <style>
+    :root {
+      --sidebar-bg: #2b2d31;
+      --chat-bg: #313338;
+      --header-bg: #2b2d31;
+      --text-main: #dbdee1;
+      --text-muted: #949ba4;
+      --accent: #5865f2;
+      --online: #23a55a;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Inter', system-ui, sans-serif; background: var(--chat-bg); color: var(--text-main); height: 100vh; display: flex; overflow: hidden; }
+
+    /* ── Sidebar ── */
+    #sidebar {
+      width: 280px;
+      background: var(--sidebar-bg);
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid #1e1f22;
+      flex-shrink: 0;
+    }
+    .sidebar-header {
+      height: 48px;
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      font-weight: 800;
+      color: #fff;
+      font-size: 15px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+      border-bottom: 2px solid #1e1f22;
+    }
+    #device-list {
+      flex: 1;
+      padding: 10px;
+      overflow-y: auto;
+    }
+    .device-item {
+      padding: 8px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 2px;
+      transition: background 0.1s;
+    }
+    .device-item:hover { background: #35373c; }
+    .device-item.active { background: #404249; color: #fff; }
+    .status-dot { width: 10px; height: 10px; border-radius: 50%; background: #4f545c; }
+    .status-dot.online { background: var(--online); box-shadow: 0 0 6px var(--online); }
+    .device-info { font-size: 14px; font-weight: 600; }
+
+    /* ── Main Chat Area ── */
+    #main-chat {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: var(--chat-bg);
+    }
+    #chat-header {
+      height: 48px;
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+      border-bottom: 2px solid #1e1f22;
+      background: var(--chat-bg);
+    }
+    .header-left { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; }
+    .header-right { display: flex; align-items: center; gap: 15px; }
+    
+    #chat-messages {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .message { display: flex; gap: 16px; min-height: 40px; }
+    .avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; font-weight: 800; color: #fff; flex-shrink: 0; }
+    .msg-content { display: flex; flex-direction: column; gap: 4px; }
+    .msg-user { font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px; color: #fff; }
+    .msg-time { font-size: 12px; color: var(--text-muted); font-weight: 400; }
+    .msg-text { font-size: 15px; color: var(--text-main); line-height: 1.4; white-space: pre-wrap; }
+
+    .btn-connect {
+      padding: 6px 16px;
+      background: var(--accent);
+      color: #fff;
+      border-radius: 4px;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      transition: background 0.2s;
+    }
+    .btn-connect:hover { background: #4752c4; }
+
+    #empty-state {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; color: var(--text-muted);
+    }
+    #empty-state h1 { color: #fff; margin-bottom: 8px; }
+
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #1e1f22; border-radius: 4px; }
+  </style>
+</head>
+<body>
+
+  <aside id="sidebar">
+    <div class="sidebar-header">VELTRIX COMMAND</div>
+    <div id="device-list">
+      <!-- Device instances appear here -->
+    </div>
+  </aside>
+
+  <main id="main-chat">
+    <div id="empty-state">
+      <h1>Select a Device Chat</h1>
+      <p>Watching for active MQTT signals from Veltrix payloads...</p>
+    </div>
+
+    <div id="active-chat" style="display: none; height: 100%; flex-direction: column;">
+      <div id="chat-header">
+        <div class="header-left">
+          <span style="color: var(--text-muted);">#</span> 
+          <span id="current-device-name">--</span>
+        </div>
+        <div class="header-right">
+          <span id="current-device-ip" style="font-size: 11px; color: var(--text-muted);"></span>
+          <a href="#" id="connect-link" target="_blank" class="btn-connect">Join Core Stream</a>
+        </div>
+      </div>
+      <div id="chat-messages">
+        <!-- Message logs for active device -->
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const deviceListEl = document.getElementById('device-list');
+    const chatContainer = document.getElementById('chat-messages');
+    const emptyState = document.getElementById('empty-state');
+    const activeChat = document.getElementById('active-chat');
+    const hdrName = document.getElementById('current-device-name');
+    const hdrIp = document.getElementById('current-device-ip');
+    const connectBtn = document.getElementById('connect-link');
+
+    const devices = new Map();
+    const deviceLogs = new Map();
+    let selectedDeviceId = null;
+
+    // Connect to Public MQTT Broker (WebSockets port 8000)
+    const client = mqtt.connect('wss://broker.hivemq.com:8884/mqtt'); // Secure WebSockets
+    const TOPIC = 'veltrix/signals/VELTRIX-SIGNAL-KEY-SET';
+
+    client.on('connect', () => {
+      console.log('📡 Dashboard Connected to Signaling Layer');
+      client.subscribe(TOPIC);
+    });
+
+    client.on('message', (topic, message) => {
+      try {
+        const data = JSON.parse(message.toString());
+        handleIncomingData(data);
+      } catch(e) { console.error('Signal Parse Error:', e); }
+    });
+
+    function handleIncomingData(data) {
+      const id = data.mac;
+      const isNew = !devices.has(id);
+      
+      devices.set(id, data);
+      
+      if (!deviceLogs.has(id)) {
+        deviceLogs.set(id, []);
+      }
+
+      if (data.message) {
+        deviceLogs.get(id).push(data.message);
+      } else {
+        // Heartbeat logic
+        if (isNew) {
+           deviceLogs.get(id).push({ user: 'SYSTEM', text: `🛸 [${data.hostname}] locked on. identity validated.`, time: new Date().toLocaleTimeString() });
+        }
+      }
+
+      renderSidebar();
+      if (selectedDeviceId === id) {
+        renderChat();
+      }
+    }
+
+    function renderSidebar() {
+      deviceListEl.innerHTML = '';
+      devices.forEach((dev, id) => {
+        const item = document.createElement('div');
+        item.className = `device-item ${selectedDeviceId === id ? 'active' : ''}`;
+        item.onclick = () => selectDevice(id);
+        item.innerHTML = `
+          <div class="status-dot online"></div>
+          <div class="device-info">${dev.hostname}</div>
+        `;
+        deviceListEl.appendChild(item);
+      });
+    }
+
+    function selectDevice(id) {
+      selectedDeviceId = id;
+      emptyState.style.display = 'none';
+      activeChat.style.display = 'flex';
+      
+      const dev = devices.get(id);
+      hdrName.textContent = dev.hostname;
+      hdrIp.textContent = `${dev.ip} [${dev.mac}]`;
+      connectBtn.href = dev.tunnelUrl || `http://${dev.ip}:3000`;
+
+      renderSidebar();
+      renderChat();
+    }
+
+    function renderChat() {
+      chatContainer.innerHTML = '';
+      const logs = deviceLogs.get(selectedDeviceId);
+      if (!logs) return;
+
+      logs.forEach(msg => {
+        const entry = document.createElement('div');
+        entry.className = 'message';
+        entry.innerHTML = `
+          <div class="avatar" style="background:${stringToColor(msg.user)}">${msg.user[0]}</div>
+          <div class="msg-content">
+            <div class="msg-user">${msg.user} <span class="msg-time">${msg.time}</span></div>
+            <div class="msg-text">${msg.text}</div>
+          </div>
+        `;
+        chatContainer.appendChild(entry);
+      });
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+    }
+
+    function stringToColor(str) {
+      let hash = 0;
+      for (let i = 0; i < str.length; i++) {
+        hash = str.charCodeAt(i) + ((hash << 5) - hash);
+      }
+      const c = (hash & 0x00FFFFFF).toString(16).toUpperCase();
+      return '#' + "00000".substring(0, 6 - c.length) + c;
+    }
+  </script>
+</body>
+</html>

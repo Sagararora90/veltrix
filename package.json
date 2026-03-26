@@ -1,0 +1,40 @@
+{
+  "name": "jarvis-agent",
+  "version": "1.0.0",
+  "description": "Personal AI System Agent - Control your device via WhatsApp",
+  "main": "src/index.js",
+  "scripts": {
+    "dev": "node --watch src/index.js",
+    "start": "node src/index.js",
+    "build": "pkg . --targets node18-win-x64 --output Veltrix.exe"
+  },
+  "bin": "src/index.js",
+  "pkg": {
+    "assets": [
+      "public/**/*"
+    ]
+  },
+  "dependencies": {
+    "@google/generative-ai": "^0.21.0",
+    "clipboardy": "^5.3.1",
+    "discord.js": "^14.25.1",
+    "dotenv": "^16.4.7",
+    "express": "^5.2.1",
+    "localtunnel": "^2.0.2",
+    "mqtt": "^5.15.1",
+    "open": "^10.1.0",
+    "screenshot-desktop": "^1.15.0",
+    "socket.io": "^4.8.3",
+    "systeminformation": "^5.23.5",
+    "uiohook-napi": "^1.5.5"
+  },
+  "keywords": [
+    "ai",
+    "agent",
+    "whatsapp",
+    "automation",
+    "jarvis"
+  ],
+  "author": "Sagar",
+  "license": "MIT"
+}
