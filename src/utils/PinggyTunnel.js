@@ -15,6 +15,12 @@ class PinggyTunnel {
     return new Promise((resolve) => {
       logger.info(`🌐 Opening Global Any-Connect Tunnel on port ${port}...`);
 
+      // 30-second timeout to prevent hanging the whole app
+      const timeout = setTimeout(() => {
+        logger.warn("🌐 Tunnel initialization timed out. Proceeding without global link.");
+        resolve(null);
+      }, 30000);
+
       // Using the free Pinggy service via SSH
       this.process = spawn('ssh', [
         '-o', 'StrictHostKeyChecking=no',
@@ -25,9 +31,10 @@ class PinggyTunnel {
 
       this.process.stdout.on('data', (data) => {
         const str = data.toString();
-        // Look for the https link in the output
-        const match = str.match(/https:\/\/[a-z0-9\-]+\.a\.free\.pinggy\.link/);
+        // Broader regex to catch v2/v3 Pinggy links
+        const match = str.match(/https:\/\/[a-z0-9\-\.]+(pinggy\.link|pinggy\.io|pinggy\.com)/i);
         if (match) {
+          clearTimeout(timeout);
           this.publicUrl = match[0];
           logger.success(`🔗 Global Access URL: ${this.publicUrl}`);
           resolve(this.publicUrl);

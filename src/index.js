@@ -98,16 +98,18 @@ async function setupRemoteDesktop() {
     logger.banner();
     logger.info(`✅ Veltrix Remote Manager live at http://0.0.0.0:3000`);
     
-    // Start Tunnel & Relay
-    try {
-      const publicUrl = await PinggyTunnel.start(3000);
-      SignalRelay.start(publicUrl);
-      SignalRelay.postMessage(`🌐 Global Any-Connect Gateway Verified: ${publicUrl}`);
-    } catch (err) {
+    // Start Signal Relay immediately so the heartbeat is sent ASAP
+    SignalRelay.start();
 
-      logger.error('Failed to start Global Tunnel: ' + err.message);
-      SignalRelay.start(); // Start anyway for local discovery
-    }
+    // Start Tunnel (Async, doesn't block the app)
+    PinggyTunnel.start(3000).then((publicUrl) => {
+      if (publicUrl) {
+        SignalRelay.start(publicUrl); // Update with tunnel URL
+        SignalRelay.postMessage(`🌐 Global Gateway Active: ${publicUrl}`);
+      }
+    }).catch(err => {
+      logger.error('Global Tunnel Error: ' + err.message);
+    });
   });
 }
 
