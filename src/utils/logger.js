@@ -30,12 +30,17 @@ const ICONS = {
   memory: '💾',
 };
 
-// Ensure logs directory exists
-const logDir = path.join(__dirname, '..', 'logs');
+// Ensure logs directory exists in the actual filesystem (not the pkg snapshot)
+const logDir = path.join(process.cwd(), 'logs');
 if (!fs.existsSync(logDir)) {
-  fs.mkdirSync(logDir, { recursive: true });
+  try {
+    fs.mkdirSync(logDir, { recursive: true });
+  } catch (e) {
+    // Fallback if cwd is restricted
+  }
 }
 const logFile = path.join(logDir, 'agent.log');
+
 
 function getTimestamp() {
   return new Date().toLocaleTimeString('en-US', { hour12: false });

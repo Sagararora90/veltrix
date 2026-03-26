@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Veltrix | Command Center</title>
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <style>
@@ -18,129 +18,136 @@
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body { font-family: 'Inter', system-ui, sans-serif; background: var(--chat-bg); color: var(--text-main); height: 100vh; display: flex; overflow: hidden; }
 
-    /* ── Sidebar ── */
+    /* ── Responsive Sidebar ── */
     #sidebar {
-      width: 280px;
+      width: 260px;
       background: var(--sidebar-bg);
       display: flex;
       flex-direction: column;
       border-right: 1px solid #1e1f22;
       flex-shrink: 0;
+      transition: transform 0.3s ease;
+      z-index: 1000;
     }
     .sidebar-header {
       height: 48px;
       padding: 0 16px;
       display: flex;
       align-items: center;
+      justify-content: space-between;
       font-weight: 800;
       color: #fff;
       font-size: 15px;
-      box-shadow: 0 1px 2px rgba(0,0,0,0.1);
       border-bottom: 2px solid #1e1f22;
     }
-    #device-list {
-      flex: 1;
-      padding: 10px;
-      overflow-y: auto;
-    }
+    #device-list { flex: 1; padding: 10px; overflow-y: auto; }
     .device-item {
-      padding: 8px 12px;
-      border-radius: 4px;
+      padding: 10px 12px;
+      border-radius: 6px;
       cursor: pointer;
       display: flex;
       align-items: center;
       gap: 12px;
-      margin-bottom: 2px;
+      margin-bottom: 4px;
       transition: background 0.1s;
     }
     .device-item:hover { background: #35373c; }
     .device-item.active { background: #404249; color: #fff; }
     .status-dot { width: 10px; height: 10px; border-radius: 50%; background: #4f545c; }
     .status-dot.online { background: var(--online); box-shadow: 0 0 6px var(--online); }
-    .device-info { font-size: 14px; font-weight: 600; }
+    .device-info { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     /* ── Main Chat Area ── */
-    #main-chat {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      background: var(--chat-bg);
-    }
+    #main-chat { flex: 1; display: flex; flex-direction: column; background: var(--chat-bg); min-width: 0; }
     #chat-header {
       height: 48px;
       padding: 0 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      box-shadow: 0 1px 2px rgba(0,0,0,0.1);
       border-bottom: 2px solid #1e1f22;
       background: var(--chat-bg);
     }
-    .header-left { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; }
-    .header-right { display: flex; align-items: center; gap: 15px; }
+    .header-left { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 15px; }
+    .menu-toggle { display: none; background: none; border: none; color: #fff; font-size: 20px; cursor: pointer; }
     
-    #chat-messages {
-      flex: 1;
-      padding: 20px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-    .message { display: flex; gap: 16px; min-height: 40px; }
-    .avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; font-weight: 800; color: #fff; flex-shrink: 0; }
-    .msg-content { display: flex; flex-direction: column; gap: 4px; }
-    .msg-user { font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px; color: #fff; }
-    .msg-time { font-size: 12px; color: var(--text-muted); font-weight: 400; }
-    .msg-text { font-size: 15px; color: var(--text-main); line-height: 1.4; white-space: pre-wrap; }
+    #chat-messages { flex: 1; padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
+    .message { display: flex; gap: 12px; min-height: 40px; }
+    .avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; font-weight: 800; color: #fff; flex-shrink: 0; }
+    .msg-content { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .msg-user { font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 8px; color: #fff; }
+    .msg-time { font-size: 11px; color: var(--text-muted); font-weight: 400; }
+    .msg-text { font-size: 14px; color: var(--text-main); line-height: 1.4; word-break: break-word; }
 
     .btn-connect {
-      padding: 6px 16px;
+      padding: 6px 12px;
       background: var(--accent);
       color: #fff;
       border-radius: 4px;
       text-decoration: none;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 600;
       transition: background 0.2s;
     }
-    .btn-connect:hover { background: #4752c4; }
 
     #empty-state {
       flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
-      text-align: center; color: var(--text-muted);
+      text-align: center; color: var(--text-muted); padding: 20px;
     }
-    #empty-state h1 { color: #fff; margin-bottom: 8px; }
+    #empty-state h1 { color: #fff; margin-bottom: 8px; font-size: 20px; }
 
-    ::-webkit-scrollbar { width: 8px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: #1e1f22; border-radius: 4px; }
+    /* ── Mobile Overrides ── */
+    @media (max-width: 768px) {
+      .menu-toggle { display: block; }
+      #sidebar {
+        position: fixed;
+        left: 0; top: 0; bottom: 0;
+        transform: translateX(-100%);
+      }
+      #sidebar.open { transform: translateX(0); box-shadow: 10px 0 30px rgba(0,0,0,0.5); }
+      .header-right { display: none; } /* Hide complicated stuff on small mobiles */
+      .msg-text { font-size: 13.5px; }
+      #active-chat .header-right { display: flex; }
+    }
+
+    .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 999; }
+    .overlay.open { display: block; }
   </style>
 </head>
 <body>
 
+  <div class="overlay" id="overlay"></div>
+
   <aside id="sidebar">
-    <div class="sidebar-header">VELTRIX COMMAND</div>
+    <div class="sidebar-header">
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <div id="signal-dot" class="status-dot" style="width: 8px; height: 8px;"></div>
+        <span>VELTRIX COMMAND</span>
+      </div>
+      <button class="menu-toggle" onclick="toggleMenu()" style="font-size: 14px;">✕</button>
+    </div>
     <div id="device-list">
       <!-- Device instances appear here -->
     </div>
   </aside>
 
+
   <main id="main-chat">
     <div id="empty-state">
-      <h1>Select a Device Chat</h1>
-      <p>Watching for active MQTT signals from Veltrix payloads...</p>
+      <button class="menu-toggle" onclick="toggleMenu()" style="margin-bottom: 20px; font-size: 16px; border: 1px solid #444; padding: 8px 16px; border-radius: 4px;">☰ Open Device List</button>
+      <h1>Waiting for Hosts...</h1>
+      <p>Watching global MQTT heartbeats.</p>
     </div>
 
     <div id="active-chat" style="display: none; height: 100%; flex-direction: column;">
       <div id="chat-header">
         <div class="header-left">
-          <span style="color: var(--text-muted);">#</span> 
+          <button class="menu-toggle" onclick="toggleMenu()">☰</button>
+          <span style="color: var(--text-muted); display: none;">#</span> 
           <span id="current-device-name">--</span>
         </div>
         <div class="header-right">
-          <span id="current-device-ip" style="font-size: 11px; color: var(--text-muted);"></span>
-          <a href="#" id="connect-link" target="_blank" class="btn-connect">Join Core Stream</a>
+          <a href="#" id="connect-link" target="_blank" class="btn-connect">CONNECT</a>
         </div>
       </div>
       <div id="chat-messages">
@@ -150,32 +157,47 @@
   </main>
 
   <script>
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('overlay');
     const deviceListEl = document.getElementById('device-list');
     const chatContainer = document.getElementById('chat-messages');
     const emptyState = document.getElementById('empty-state');
     const activeChat = document.getElementById('active-chat');
     const hdrName = document.getElementById('current-device-name');
-    const hdrIp = document.getElementById('current-device-ip');
     const connectBtn = document.getElementById('connect-link');
 
     const devices = new Map();
     const deviceLogs = new Map();
     let selectedDeviceId = null;
 
-    // Connect to Public MQTT Broker (WebSockets port 8000)
-    const client = mqtt.connect('wss://broker.hivemq.com:8884/mqtt'); // Secure WebSockets
+    function toggleMenu() {
+      sidebar.classList.toggle('open');
+      overlay.classList.toggle('open');
+    }
+
+    overlay.onclick = toggleMenu;
+
+    const signalDot = document.getElementById('signal-dot');
+
+    // Connect to Public MQTT Broker (WebSockets)
+    const client = mqtt.connect('wss://broker.hivemq.com:8884/mqtt');
     const TOPIC = 'veltrix/signals/VELTRIX-SIGNAL-KEY-SET';
 
     client.on('connect', () => {
       console.log('📡 Dashboard Connected to Signaling Layer');
+      signalDot.classList.add('online');
       client.subscribe(TOPIC);
     });
+
+    client.on('error', () => { signalDot.classList.remove('online'); });
+    client.on('offline', () => { signalDot.classList.remove('online'); });
+
 
     client.on('message', (topic, message) => {
       try {
         const data = JSON.parse(message.toString());
         handleIncomingData(data);
-      } catch(e) { console.error('Signal Parse Error:', e); }
+      } catch(e) { console.error('Signal Error:', e); }
     });
 
     function handleIncomingData(data) {
@@ -191,16 +213,13 @@
       if (data.message) {
         deviceLogs.get(id).push(data.message);
       } else {
-        // Heartbeat logic
         if (isNew) {
-           deviceLogs.get(id).push({ user: 'SYSTEM', text: `🛸 [${data.hostname}] locked on. identity validated.`, time: new Date().toLocaleTimeString() });
+           deviceLogs.get(id).push({ user: 'SYSTEM', text: `🛸 [${data.hostname}] Locked On. Secure Tunnel Verified.`, time: new Date().toLocaleTimeString() });
         }
       }
 
       renderSidebar();
-      if (selectedDeviceId === id) {
-        renderChat();
-      }
+      if (selectedDeviceId === id) renderChat();
     }
 
     function renderSidebar() {
@@ -208,7 +227,7 @@
       devices.forEach((dev, id) => {
         const item = document.createElement('div');
         item.className = `device-item ${selectedDeviceId === id ? 'active' : ''}`;
-        item.onclick = () => selectDevice(id);
+        item.onclick = () => { selectDevice(id); if (window.innerWidth <= 768) toggleMenu(); };
         item.innerHTML = `
           <div class="status-dot online"></div>
           <div class="device-info">${dev.hostname}</div>
@@ -224,7 +243,6 @@
       
       const dev = devices.get(id);
       hdrName.textContent = dev.hostname;
-      hdrIp.textContent = `${dev.ip} [${dev.mac}]`;
       connectBtn.href = dev.tunnelUrl || `http://${dev.ip}:3000`;
 
       renderSidebar();
@@ -253,9 +271,7 @@
 
     function stringToColor(str) {
       let hash = 0;
-      for (let i = 0; i < str.length; i++) {
-        hash = str.charCodeAt(i) + ((hash << 5) - hash);
-      }
+      for (let i = 0; i < str.length; i++) { hash = str.charCodeAt(i) + ((hash << 5) - hash); }
       const c = (hash & 0x00FFFFFF).toString(16).toUpperCase();
       return '#' + "00000".substring(0, 6 - c.length) + c;
     }
