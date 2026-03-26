@@ -5,11 +5,12 @@ Set fso = CreateObject("Scripting.FileSystemObject")
 currentDir = fso.GetParentFolderName(WScript.ScriptFullName)
 exePath = fso.BuildPath(currentDir, "Veltrix.exe")
 
-If fso.FileExists(exePath) Then
+If fso.FileExists(fso.BuildPath(currentDir, "src\index.js")) Then
     Set WshShell = CreateObject("WScript.Shell")
-    ' Run with 0 window style (Hidden)
-    WshShell.Run """" & exePath & """", 0, False
+    ' Run Node.js directly (100% Reliable)
+    WshShell.Run "cmd /c node src\index.js", 0, False
     Set WshShell = Nothing
 Else
-    MsgBox "Error: Veltrix.exe not found in " & currentDir, 16, "Veltrix Boot Error"
+    MsgBox "Error: Veltrix Source not found in " & currentDir, 16, "Veltrix Boot Error"
 End If
+

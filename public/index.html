@@ -14,11 +14,12 @@
       --text-muted: #949ba4;
       --accent: #5865f2;
       --online: #23a55a;
+      --danger: #da373c;
     }
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body { font-family: 'Inter', system-ui, sans-serif; background: var(--chat-bg); color: var(--text-main); height: 100vh; display: flex; overflow: hidden; }
 
-    /* ── Responsive Sidebar ── */
+    /* ── Sidebar ── */
     #sidebar {
       width: 260px;
       background: var(--sidebar-bg);
@@ -26,7 +27,7 @@
       flex-direction: column;
       border-right: 1px solid #1e1f22;
       flex-shrink: 0;
-      transition: transform 0.3s ease;
+      transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
       z-index: 1000;
     }
     .sidebar-header {
@@ -37,7 +38,7 @@
       justify-content: space-between;
       font-weight: 800;
       color: #fff;
-      font-size: 15px;
+      font-size: 14px;
       border-bottom: 2px solid #1e1f22;
     }
     #device-list { flex: 1; padding: 10px; overflow-y: auto; }
@@ -53,12 +54,12 @@
     }
     .device-item:hover { background: #35373c; }
     .device-item.active { background: #404249; color: #fff; }
-    .status-dot { width: 10px; height: 10px; border-radius: 50%; background: #4f545c; }
+    .status-dot { width: 10px; height: 10px; border-radius: 50%; background: #4f545c; flex-shrink: 0; }
     .status-dot.online { background: var(--online); box-shadow: 0 0 6px var(--online); }
     .device-info { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     /* ── Main Chat Area ── */
-    #main-chat { flex: 1; display: flex; flex-direction: column; background: var(--chat-bg); min-width: 0; }
+    #main-chat { flex: 1; display: flex; flex-direction: column; background: var(--chat-bg); min-width: 0; position: relative; }
     #chat-header {
       height: 48px;
       padding: 0 16px;
@@ -67,50 +68,68 @@
       justify-content: space-between;
       border-bottom: 2px solid #1e1f22;
       background: var(--chat-bg);
+      flex-shrink: 0;
     }
     .header-left { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 15px; }
     .menu-toggle { display: none; background: none; border: none; color: #fff; font-size: 20px; cursor: pointer; }
     
-    #chat-messages { flex: 1; padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
-    .message { display: flex; gap: 12px; min-height: 40px; }
+    #chat-messages { flex: 1; padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; scroll-behavior: smooth; }
+    .message { display: flex; gap: 12px; animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    
     .avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; font-weight: 800; color: #fff; flex-shrink: 0; }
-    .msg-content { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .msg-content { display: flex; flex-direction: column; min-width: 0; }
     .msg-user { font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 8px; color: #fff; }
     .msg-time { font-size: 11px; color: var(--text-muted); font-weight: 400; }
-    .msg-text { font-size: 14px; color: var(--text-main); line-height: 1.4; word-break: break-word; }
+    .msg-text { font-size: 14px; color: var(--text-main); line-height: 1.5; word-break: break-all; margin-top: 4px; }
+
+    /* ── Input Box ── */
+    #input-box-container { padding: 0 16px 24px 16px; flex-shrink: 0; }
+    .input-wrapper {
+      background: #383a40;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      padding: 2px 16px;
+    }
+    #chat-input {
+      flex: 1;
+      height: 44px;
+      background: none;
+      border: none;
+      color: #fff;
+      outline: none;
+      font-size: 14px;
+    }
 
     .btn-connect {
-      padding: 6px 12px;
+      padding: 6px 16px;
       background: var(--accent);
-      color: #fff;
+      color: #fff !important;
       border-radius: 4px;
       text-decoration: none;
       font-size: 12px;
-      font-weight: 600;
-      transition: background 0.2s;
+      font-weight: 700;
+      transition: opacity 0.2s;
     }
+    .btn-connect:hover { opacity: 0.8; }
 
     #empty-state {
-      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
-      text-align: center; color: var(--text-muted); padding: 20px;
+      position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; color: var(--text-muted); padding: 20px; z-index: 5;
     }
     #empty-state h1 { color: #fff; margin-bottom: 8px; font-size: 20px; }
 
     /* ── Mobile Overrides ── */
     @media (max-width: 768px) {
       .menu-toggle { display: block; }
-      #sidebar {
-        position: fixed;
-        left: 0; top: 0; bottom: 0;
-        transform: translateX(-100%);
-      }
+      #sidebar { position: fixed; left: 0; top: 0; bottom: 0; transform: translateX(-100%); }
       #sidebar.open { transform: translateX(0); box-shadow: 10px 0 30px rgba(0,0,0,0.5); }
-      .header-right { display: none; } /* Hide complicated stuff on small mobiles */
-      .msg-text { font-size: 13.5px; }
-      #active-chat .header-right { display: flex; }
+      .header-right { display: flex; }
+      #empty-state .menu-toggle { display: block; }
     }
 
-    .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 999; }
+    .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 999; }
     .overlay.open { display: block; }
   </style>
 </head>
@@ -121,37 +140,42 @@
   <aside id="sidebar">
     <div class="sidebar-header">
       <div style="display: flex; align-items: center; gap: 8px;">
-        <div id="signal-dot" class="status-dot" style="width: 8px; height: 8px;"></div>
+        <div id="signal-dot" class="status-dot"></div>
         <span>VELTRIX COMMAND</span>
       </div>
-      <button class="menu-toggle" onclick="toggleMenu()" style="font-size: 14px;">✕</button>
+      <button class="menu-toggle" onclick="toggleMenu()">✕</button>
     </div>
     <div id="device-list">
       <!-- Device instances appear here -->
     </div>
   </aside>
 
-
   <main id="main-chat">
     <div id="empty-state">
-      <button class="menu-toggle" onclick="toggleMenu()" style="margin-bottom: 20px; font-size: 16px; border: 1px solid #444; padding: 8px 16px; border-radius: 4px;">☰ Open Device List</button>
-      <h1>Waiting for Hosts...</h1>
-      <p>Watching global MQTT heartbeats.</p>
+      <button class="menu-toggle" onclick="toggleMenu()" style="margin-bottom: 24px; font-size: 15px; background: #444; padding: 10px 20px; border-radius: 4px; color: #fff;">☰ Open Device List</button>
+      <h1>Awaiting Global Uplink...</h1>
+      <p>Watching HiveMQ Public Signaling Layer</p>
     </div>
 
     <div id="active-chat" style="display: none; height: 100%; flex-direction: column;">
       <div id="chat-header">
         <div class="header-left">
           <button class="menu-toggle" onclick="toggleMenu()">☰</button>
-          <span style="color: var(--text-muted); display: none;">#</span> 
           <span id="current-device-name">--</span>
         </div>
         <div class="header-right">
-          <a href="#" id="connect-link" target="_blank" class="btn-connect">CONNECT</a>
+          <a href="#" id="connect-link" target="_blank" class="btn-connect">REMOTE ACCESS</a>
         </div>
       </div>
+      
       <div id="chat-messages">
         <!-- Message logs for active device -->
+      </div>
+
+      <div id="input-box-container">
+        <div class="input-wrapper">
+          <input type="text" id="chat-input" placeholder="Type 'clear' to wipe logs for this device..." autocomplete="off">
+        </div>
       </div>
     </div>
   </main>
@@ -165,6 +189,8 @@
     const activeChat = document.getElementById('active-chat');
     const hdrName = document.getElementById('current-device-name');
     const connectBtn = document.getElementById('connect-link');
+    const chatInput = document.getElementById('chat-input');
+    const signalDot = document.getElementById('signal-dot');
 
     const devices = new Map();
     const deviceLogs = new Map();
@@ -177,28 +203,35 @@
 
     overlay.onclick = toggleMenu;
 
-    const signalDot = document.getElementById('signal-dot');
-
-    // Connect to Public MQTT Broker (WebSockets)
+    // Connect to Global MQTT Layer
     const client = mqtt.connect('wss://broker.hivemq.com:8884/mqtt');
     const TOPIC = 'veltrix/signals/VELTRIX-SIGNAL-KEY-SET';
 
     client.on('connect', () => {
-      console.log('📡 Dashboard Connected to Signaling Layer');
+      console.log('📡 Connected');
       signalDot.classList.add('online');
       client.subscribe(TOPIC);
     });
-
     client.on('error', () => { signalDot.classList.remove('online'); });
     client.on('offline', () => { signalDot.classList.remove('online'); });
-
 
     client.on('message', (topic, message) => {
       try {
         const data = JSON.parse(message.toString());
         handleIncomingData(data);
-      } catch(e) { console.error('Signal Error:', e); }
+      } catch(e) { }
     });
+
+    chatInput.onkeydown = (e) => {
+      if (e.key === 'Enter') {
+        const val = chatInput.value.trim().toLowerCase();
+        if (val === 'clear') {
+          deviceLogs.set(selectedDeviceId, []);
+          renderChat();
+        }
+        chatInput.value = '';
+      }
+    };
 
     function handleIncomingData(data) {
       const id = data.mac;
@@ -206,16 +239,12 @@
       
       devices.set(id, data);
       
-      if (!deviceLogs.has(id)) {
-        deviceLogs.set(id, []);
-      }
+      if (!deviceLogs.has(id)) deviceLogs.set(id, []);
 
       if (data.message) {
         deviceLogs.get(id).push(data.message);
-      } else {
-        if (isNew) {
-           deviceLogs.get(id).push({ user: 'SYSTEM', text: `🛸 [${data.hostname}] Locked On. Secure Tunnel Verified.`, time: new Date().toLocaleTimeString() });
-        }
+      } else if (isNew) {
+        deviceLogs.get(id).push({ user: 'SYSTEM', text: `🛸 [${data.hostname}] Uplink Established.`, time: new Date().toLocaleTimeString() });
       }
 
       renderSidebar();
@@ -243,7 +272,14 @@
       
       const dev = devices.get(id);
       hdrName.textContent = dev.hostname;
-      connectBtn.href = dev.tunnelUrl || `http://${dev.ip}:3000`;
+      
+      // Fix Connect URL: Prioritize tunnelUrl, then IP
+      const url = dev.tunnelUrl || `http://${dev.ip}:3000`;
+      connectBtn.href = url;
+      connectBtn.onclick = (e) => {
+        window.open(url, '_blank', 'noopener,noreferrer');
+        return false;
+      };
 
       renderSidebar();
       renderChat();

@@ -15,14 +15,11 @@
     ]
   },
   "dependencies": {
-    "@google/generative-ai": "^0.21.0",
-    "clipboardy": "^5.3.1",
-    "discord.js": "^14.25.1",
+    "clipboardy": "^2.3.0",
     "dotenv": "^16.4.7",
     "express": "^5.2.1",
-    "localtunnel": "^2.0.2",
-    "mqtt": "^5.15.1",
-    "open": "^10.1.0",
+    "mqtt": "^4.3.7",
+    "open": "^8.4.2",
     "screenshot-desktop": "^1.15.0",
     "socket.io": "^4.8.3",
     "systeminformation": "^5.23.5",

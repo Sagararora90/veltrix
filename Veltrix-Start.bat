@@ -1,0 +1,6 @@
+@echo off
+title Veltrix | Global Command Center
+echo 🛸 INITIALIZING VELTRIX CORE ENGINE...
+echo 🛰️ Establishing P2P Signal Layer...
+node src/index.js
+pause
